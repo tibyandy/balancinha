@@ -1,7 +1,7 @@
 {
-  "name": "Balancinha",
-  "short_name": "Balancinha",
-  "description": "Acompanhamento da balancinha, com leveza e carinho.",
+  "name": "Balancear",
+  "short_name": "Balancear",
+  "description": "Acompanhamento da balança, com leveza e carinho.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#FFF5F7",
