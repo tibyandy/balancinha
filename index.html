@@ -160,7 +160,7 @@
     </div>
   </div>
 
-  <!-- MODAL: IMPORTAR -->
+<!-- MODAL: IMPORTAR -->
   <div id="import-modal" class="modal-overlay hidden">
     <div class="modal-content">
       <div class="modal-header">
@@ -168,14 +168,18 @@
         <button class="modal-close" data-close="import-modal">&times;</button>
       </div>
       <p class="modal-info">
-        Copie esse texto e cole na sua IA, junto com os seus registros da balança. Depois que a IA tiver retornado, copie o texto dela e clique em prosseguir.
+        Copie esse texto e cole na sua IA, junto com os seus registros da balança. Depois que a IA tiver retornado, cole o texto dela no campo abaixo e clique em prosseguir.
       </p>
-      <textarea id="import-prompt-text" rows="5" readonly>Eu tenho um registro de minha balança por dia. Por favor converta esse registro à seguir para o formato: "DD/MM/YYYY peso\n", um registro por dia, ordenado por dia.
+      <textarea id="import-prompt-text" rows="4" readonly>Eu tenho um registro de minha balança por dia. Por favor converta esse registro à seguir para o formato: "DD/MM/YYYY peso\n", um registro por dia, ordenado por dia.
 
 </textarea>
+      <button id="copy-prompt-btn" class="action-btn secondary full-width" style="margin-bottom: 10px;">Copiar texto</button>
+
+      <label for="import-response-textarea" class="modal-subtitle" style="display: block;">Resposta da IA (DD/MM/YYYY peso)</label>
+      <textarea id="import-response-textarea" rows="5" placeholder="01/01/2026 123.4&#10;03/01/2026 123.3"></textarea>
+
       <div class="modal-actions vertical">
-        <button id="copy-prompt-btn" class="action-btn secondary">Copiar texto</button>
-        <button id="paste-import-btn" class="action-btn primary">Colar resposta da IA</button>
+        <button id="paste-import-btn" class="action-btn primary">Prosseguir e importar</button>
         <button class="action-btn ghost" data-close="import-modal">Cancelar</button>
       </div>
     </div>

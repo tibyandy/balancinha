@@ -305,10 +305,12 @@ function shiftDrawerDate(days) {
 }
 
 function bindRecordsAndDrawer() {
-  const importModal = document.getElementById("import-modal");
+	const importModal = document.getElementById("import-modal");
   const promptArea = document.getElementById("import-prompt-text");
+  const responseArea = document.getElementById("import-response-textarea");
 
   document.getElementById("btn-import")?.addEventListener("click", () => {
+    if (responseArea) responseArea.value = "";
     importModal?.classList.remove("hidden");
   });
 
@@ -320,28 +322,38 @@ function bindRecordsAndDrawer() {
 
   document.getElementById("copy-prompt-btn")?.addEventListener("click", async () => {
     if (!promptArea) return;
-    await navigator.clipboard?.writeText(promptArea.value);
-    showToast("Instruções copiadas");
+    try {
+      await navigator.clipboard?.writeText(promptArea.value);
+      showToast("Instruções copiadas");
+    } catch (_) {
+      promptArea.focus();
+      promptArea.select();
+      document.execCommand?.("copy");
+      showToast("Selecione e copie o texto");
+    }
   });
 
-  document.getElementById("paste-import-btn")?.addEventListener("click", async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      const parsed = parseImportText(text);
-      if (!parsed) {
-        showToast("Formato inválido. Confira DD/MM/YYYY peso.");
-        return;
-      }
-      state.records = { ...state.records, ...parsed };
-      saveState();
-      renderCalendar();
-      renderRecords();
-      syncDayEditor();
-      importModal?.classList.add("hidden");
-      showToast(`${Object.keys(parsed).length} registros importados`);
-    } catch (_) {
-      showToast("Não foi possível ler a área de transferência.");
+  document.getElementById("paste-import-btn")?.addEventListener("click", () => {
+    const text = (responseArea?.value || "").trim();
+    if (!text) {
+      showToast("Cole a resposta da IA no campo antes de prosseguir.");
+      responseArea?.focus();
+      return;
     }
+
+    const parsed = parseImportText(text);
+    if (!parsed) {
+      showToast("Formato inválido. Confira DD/MM/YYYY peso.");
+      return;
+    }
+
+    state.records = { ...state.records, ...parsed };
+    saveState();
+    renderCalendar();
+    renderRecords();
+    syncDayEditor();
+    importModal?.classList.add("hidden");
+    showToast(`${Object.keys(parsed).length} registros importados`);
   });
 
   document.getElementById("btn-export")?.addEventListener("click", () => {
@@ -671,4 +683,22 @@ document.addEventListener("DOMContentLoaded", () => {
   bindCharts();
   renderCalendar();
   syncDayEditor();
+
+	if ("serviceWorker" in navigator) {
+		window.addEventListener("load", async () => {
+			try {
+				const reg = await navigator.serviceWorker.register("./sw.js");
+				reg.addEventListener("updatefound", () => {
+					const worker = reg.installing;
+					worker?.addEventListener("statechange", () => {
+						if (worker.state === "installed" && navigator.serviceWorker.controller) {
+							showToast("Nova versão disponível! Reabra o app.");
+						}
+					});
+				});
+			} catch (_) {
+				// ignora em contextos sem suporte
+			}
+		});
+	}
 });
