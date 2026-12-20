@@ -1,4 +1,4 @@
-const APP_VERSION = "v2.0";
+const APP_VERSION = "v2.2";
 const STORAGE_KEY = "leveza_weights_v1";
 
 const state = {
@@ -291,6 +291,29 @@ function bindAppTab() {
       window.location.reload();
     }
   });
+
+	const applyUpdate = async () => {
+    if (statusEl) statusEl.textContent = "Aplicando atualização...";
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      const worker = pendingWorker || reg?.waiting;
+      if (worker) {
+        worker.postMessage({ type: "SKIP_WAITING" });
+        return;
+      }
+      if (reg) await reg.update();
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      window.location.reload();
+    } catch (_) {
+      window.location.reload();
+    }
+  };
+
+  btn?.addEventListener("click", applyUpdate);
+  document.getElementById("btn-apply-update")?.addEventListener("click", applyUpdate);
 }
 
 function renderRecords() {
@@ -561,8 +584,12 @@ function renderChart() {
   empty?.classList.add("hidden");
 
   const reg = computeLinearRegression(allPoints);
-  const endX = (end - start) / msPerDay;
+  const firstPoint = allPoints[0];
   const lastPoint = allPoints[allPoints.length - 1];
+  const endX = (end - start) / msPerDay;
+
+  const trendStartY = reg.slope * firstPoint.x + reg.intercept;
+  const trendLastY = reg.slope * lastPoint.x + reg.intercept;
   const projectedWeight = Math.max(
     0,
     Math.round((reg.slope * endX + reg.intercept) * 10) / 10
@@ -577,7 +604,9 @@ function renderChart() {
     projText.textContent = `${formattedDate} - Projeção: ${projectedWeight.toFixed(1)}kg`;
   }
 
-  const values = allPoints.map((p) => p.y).concat([projectedWeight]);
+  const values = allPoints
+    .map((p) => p.y)
+    .concat([trendStartY, projectedWeight]);
   const minY = Math.floor(Math.min(...values));
   const maxY = Math.ceil(Math.max(...values));
   const yStep = getYStep(maxY - minY);
@@ -665,13 +694,22 @@ function renderChart() {
   });
   ctx.stroke();
 
-  // Linha de projeção (tracejada)
+  // Trendline (histórico)
   ctx.save();
-  ctx.setLineDash([5, 4]);
-  ctx.strokeStyle = "#B88494";
-  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 5]);
+  ctx.strokeStyle = "rgba(184, 132, 148, 0.75)";
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.moveTo(toCanvasX(lastPoint.x), toCanvasY(lastPoint.y));
+  ctx.moveTo(toCanvasX(firstPoint.x), toCanvasY(trendStartY));
+  ctx.lineTo(toCanvasX(lastPoint.x), toCanvasY(trendLastY));
+  ctx.stroke();
+
+  // Trendline (projeção até o fim do período)
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = "#B88494";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(toCanvasX(lastPoint.x), toCanvasY(trendLastY));
   ctx.lineTo(toCanvasX(endX), toCanvasY(projectedWeight));
   ctx.stroke();
   ctx.restore();
@@ -737,3 +775,74 @@ document.addEventListener("DOMContentLoaded", () => {
 		});
 	}
 });
+
+let pendingWorker = null;
+let hasNewVersion = false;
+
+function setUpdateAvailableState(versionHint) {
+  hasNewVersion = true;
+  const banner = document.getElementById("update-banner");
+  const statusEl = document.getElementById("update-status-text");
+  const navBtn = document.querySelector('.bottom-nav-btn[data-target="tab-app"]');
+
+  banner?.classList.remove("hidden");
+  navBtn?.classList.add("has-update");
+  if (statusEl) {
+    statusEl.textContent = versionHint
+      ? `Nova versão pronta (${versionHint}). Toque em Atualizar app.`
+      : "Nova versão pronta. Toque em Atualizar app.";
+  }
+}
+
+function registerServiceWorkerWatcher() {
+  if (!("serviceWorker" in navigator)) return;
+
+  window.addEventListener("load", async () => {
+    try {
+      const reg = await navigator.serviceWorker.register("./sw.js", {
+        updateViaCache: "none"
+      });
+
+      const checkWaiting = () => {
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          pendingWorker = reg.waiting;
+          setUpdateAvailableState();
+        }
+      };
+
+      checkWaiting();
+
+      reg.addEventListener("updatefound", () => {
+        const installing = reg.installing;
+        installing?.addEventListener("statechange", () => {
+          if (installing.state === "installed" && navigator.serviceWorker.controller) {
+            pendingWorker = installing;
+            setUpdateAvailableState();
+            showToast("Nova versão disponível na aba App");
+          }
+        });
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          reg.update().catch(() => {});
+        }
+      });
+
+      navigator.serviceWorker.addEventListener("message", (event) => {
+        if (event.data?.type === "SW_UPDATED") {
+          setUpdateAvailableState(event.data.cacheName);
+        }
+      });
+
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+    } catch (_) {
+      // ignora em contextos sem suporte
+    }
+  });
+}

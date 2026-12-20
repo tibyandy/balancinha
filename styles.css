@@ -613,3 +613,18 @@ textarea {
   color: var(--muted);
   line-height: 1.35;
 }
+
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent-dark);
+}
