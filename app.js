@@ -1,3 +1,4 @@
+const APP_VERSION = "v2.0";
 const STORAGE_KEY = "leveza_weights_v1";
 
 const state = {
@@ -247,15 +248,49 @@ function parseImportText(raw) {
   const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const parsed = {};
   for (const line of lines) {
-    const m = line.match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,3}(?:\.\d)?)$/);
+    // Aceita DD/MM/YYYY seguido de espaços/tab e peso com 0+ decimais (. ou ,)
+    const m = line.match(/^(\d{2}\/\d{2}\/\d{4})[\t ]+(\d{1,3}(?:[.,]\d+)?)$/);
     if (!m) return null;
-    const [, dd, mm, yyyy, wStr] = m;
-    const weight = Number(wStr);
+    const [, dateBr, wRaw] = m;
+    const [dd, mm, yyyy] = dateBr.split("/");
+    const weight = Number(wRaw.replace(",", "."));
     if (Number.isNaN(weight) || weight <= 0 || weight > 999.9) return null;
     const key = `${yyyy}-${mm}-${dd}`;
-    parsed[key] = { ...(state.records[key] || {}), weight: Number(weight.toFixed(1)) };
+    const rounded = Math.round(weight * 10) / 10;
+    parsed[key] = { ...(state.records[key] || {}), weight: rounded };
   }
   return Object.keys(parsed).length ? parsed : null;
+}
+
+function bindAppTab() {
+  const verEl = document.getElementById("app-version-label");
+  const statusEl = document.getElementById("update-status-text");
+  const btn = document.getElementById("btn-update-app");
+  if (verEl) verEl.textContent = `Versão ${APP_VERSION} • Dados salvos localmente`;
+
+  btn?.addEventListener("click", async () => {
+    if (statusEl) statusEl.textContent = "Verificando atualizações...";
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          await reg.update();
+          if (reg.waiting) {
+            reg.waiting.postMessage({ type: "SKIP_WAITING" });
+          }
+        }
+      }
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      showToast("Atualizando app...");
+      setTimeout(() => window.location.reload(), 500);
+    } catch (_) {
+      if (statusEl) statusEl.textContent = "Não deu para checar agora; recarregando...";
+      window.location.reload();
+    }
+  });
 }
 
 function renderRecords() {

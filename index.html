@@ -124,6 +124,39 @@
         </div>
       </section>
 
+			<!-- ABA 4: APP / ATUALIZAÇÃO -->
+      <section id="tab-app" class="tab-view">
+        <div class="app-card">
+          <div class="app-version-row">
+            <div>
+              <h3>Leveza PWA</h3>
+              <p class="modal-subtitle" id="app-version-label">Versão v2 • Dados salvos localmente</p>
+            </div>
+            <button id="btn-update-app" class="action-btn primary">Atualizar app</button>
+          </div>
+          <p class="helper-text" id="update-status-text">
+            Não apaga pesos nem observações.
+          </p>
+        </div>
+
+        <div class="app-card">
+          <h3>Changelog</h3>
+          <ul class="changelog-list" id="changelog-list">
+            <li>
+              <strong>v2.0</strong>
+              <span>Importação aceita múltiplos decimais (ex.: 123.456 → 123.5 kg) e vírgula; 4ª aba com atualização do PWA e changelog.</span>
+            </li>
+            <li>
+              <strong>v1.1</strong>
+              <span>Campo editável no modal de importar para colar direto no iPhone/Safari.</span>
+            </li>
+            <li>
+              <strong>v1.0</strong>
+              <span>Calendário pastel, máscara de peso, observações, gráficos com projeção e exportação .txt.</span>
+            </li>
+          </ul>
+        </div>
+      </section>
     </main>
 
     <!-- Navegação Inferior -->
@@ -139,6 +172,10 @@
       <button class="bottom-nav-btn" data-target="tab-records">
         <span class="nav-icon">📋</span>
         <span>Registros</span>
+      </button>
+			<button class="bottom-nav-btn" data-target="tab-app">
+        <span class="nav-icon">✨</span>
+        <span>App</span>
       </button>
     </nav>
 

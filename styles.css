@@ -564,3 +564,52 @@ textarea {
   z-index: 60;
   white-space: nowrap;
 }
+
+.bottom-nav {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.app-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  margin-bottom: 12px;
+}
+
+.app-card h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.app-version-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.changelog-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.changelog-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--surface-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.88rem;
+}
+
+.changelog-list li:last-child {
+  border-bottom: none;
+}
+
+.changelog-list span {
+  color: var(--muted);
+  line-height: 1.35;
+}
