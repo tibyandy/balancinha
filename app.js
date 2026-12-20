@@ -1,4 +1,4 @@
-const APP_VERSION = "v2.2";
+const APP_VERSION = "v2.2.1";
 const STORAGE_KEY = "leveza_weights_v1";
 
 const state = {
